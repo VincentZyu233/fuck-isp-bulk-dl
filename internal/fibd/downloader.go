@@ -160,7 +160,6 @@ func (d *Downloader) Run(parent context.Context, spec *FileSpec, slotTS int64) D
 		n, err := d.fetch(ctx, spec, slotTS, total)
 		total += n
 		if n > 0 {
-			d.state.RecordBytes(spec.Name, n)
 			d.state.UpdateSlot(slotTS, func(s *Slot) { s.Bytes = total })
 		}
 		if err == nil && total > 0 {
@@ -348,7 +347,13 @@ func (d *Downloader) consume(ctx context.Context, resp *http.Response, spec *Fil
 	interval := time.Duration(d.cfg.Download.ProgressLogSeconds) * time.Second
 	lastLog := time.Now()
 	lastBytes := int64(0)
-	var n int64
+	var n, recorded int64
+	// 流式累加今日流量，页面在下载过程中即可看到实时增长
+	defer func() {
+		if n > recorded {
+			d.state.RecordBytes(spec.Name, n-recorded)
+		}
+	}()
 	for {
 		if err := ctx.Err(); err != nil {
 			return n, err
@@ -365,6 +370,10 @@ func (d *Downloader) consume(ctx context.Context, resp *http.Response, spec *Fil
 				d.sink("stats", "进度", fmt.Sprintf("%s %s  %.1f MB/s",
 					spec.Name, fmtBytes(n), speed/1e6))
 				d.state.UpdateSlot(slotTS, func(s *Slot) { s.Bytes = already + n })
+				if delta := n - recorded; delta > 0 {
+					d.state.RecordBytes(spec.Name, delta)
+					recorded = n
+				}
 				lastLog = time.Now()
 				lastBytes = n
 			}
