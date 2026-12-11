@@ -14,9 +14,9 @@
   --red: #f85149;
   --magenta: #bc8cff;
   --cyan: #39c5cf;
-  --font-main: "Cascadia Code", "LXGW WenKai Mono", "LXGW WenKai",
+  --font-main: "Cascadia Code", "Maple Mono CN",
     "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
-  --font-code: "Cascadia Code", "LXGW WenKai Mono", "LXGW WenKai",
+  --font-code: "Cascadia Code", "Maple Mono CN",
     Consolas, "Courier New", monospace;
 }
 
