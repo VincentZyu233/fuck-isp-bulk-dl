@@ -40,6 +40,12 @@
 - **WebUI（61210）**：实时日志（SSE）、手动触发、今日用量、文件池、槽位计划与最近记录
 - **持久化**：`data/state.json` + `data/events.jsonl`，刷新 / 重启容器不丢；事件日志按 `max_disk_mb` 与 `max_age_days` 自动裁剪
 
+## 🖼️ WebUI 预览
+
+![fuck-isp-bulk-dl WebUI](docs/webui.png)
+
+蓝色主题面板：今日用量、槽位计划、文件池、最近记录与 SSE 实时日志。
+
 ## 🧠 零落盘原理与内存占用
 
 ### 🚫 下载的字节为什么不会写盘
