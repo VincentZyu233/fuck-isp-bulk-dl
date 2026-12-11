@@ -42,7 +42,7 @@
 
 ## 🖼️ WebUI 预览
 
-![fuck-isp-bulk-dl WebUI](docs/webui.png)
+![fuck-isp-bulk-dl WebUI](docs/preview/webui.png)
 
 蓝色主题面板：今日用量、槽位计划、文件池、最近记录与 SSE 实时日志。
 
