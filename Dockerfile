@@ -6,7 +6,7 @@ RUN go mod download
 COPY . .
 ARG VERSION=dev
 RUN CGO_ENABLED=0 go build -trimpath \
-    -ldflags "-s -w -X main.version=${VERSION}" \
+    -ldflags "-s -w -X main.version=${VERSION#v}" \
     -o /out/fuck-isp-bulk-dl ./cmd/fuck-isp-bulk-dl
 
 FROM alpine:3.20
