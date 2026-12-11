@@ -7,7 +7,7 @@ download:
   # 🧵 同时进行的下载数（一般 1 就够了）
   max_concurrent: 1
   # 🛡️ 每日流量软上限（GB），达到后当天不再启动新槽位
-  max_daily_gb: 30
+  max_daily_gb: 100
   # 📦 单次下载的最大字节数（GB），默认 100 基本不截断
   max_file_gb: 100
   # ⚡ 限速（Mbps），0 表示不限速

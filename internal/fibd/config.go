@@ -93,7 +93,7 @@ func (c *Config) applyDefaults() {
 		d.MaxConcurrent = 1
 	}
 	if d.MaxDailyGB <= 0 {
-		d.MaxDailyGB = 30
+		d.MaxDailyGB = 100
 	}
 	if d.MaxFileGB <= 0 {
 		d.MaxFileGB = 100
