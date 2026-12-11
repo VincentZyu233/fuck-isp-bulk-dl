@@ -1,47 +1,48 @@
-# fuck-isp-bulk-dl 示例配置
-# 复制为 config/config.yaml 后按需修改。
+# 📥 fuck-isp-bulk-dl 示例配置
+# 📝 复制为 config/config.yaml 后按需修改。
 
 download:
-  # 每天随机下载多少个文件
+  # 📅 每天随机下载多少个文件
   daily_files: 10
-  # 同时进行的下载数（一般 1 就够了）
+  # 🧵 同时进行的下载数（一般 1 就够了）
   max_concurrent: 1
-  # 每日流量软上限（GB），达到后当天不再启动新槽位
+  # 🛡️ 每日流量软上限（GB），达到后当天不再启动新槽位
   max_daily_gb: 30
-  # 单次下载的最大字节数（GB），默认 100 基本不截断
+  # 📦 单次下载的最大字节数（GB），默认 100 基本不截断
   max_file_gb: 100
-  # 限速（Mbps），0 表示不限速
+  # ⚡ 限速（Mbps），0 表示不限速
   speed_limit_mbps: 0
 
-  # 活动时间窗 [start, end)，本地时区，24 小时制；end 可写 24 表示当天结束
+  # 🕘 活动时间窗 [start, end)，本地时区，24 小时制；end 可写 24 表示当天结束
   active_hours: [9, 23]
-  # 相邻槽位的最小间隔（分钟），也是失败替补的最小间隔
+  # 📏 相邻槽位的最小间隔（分钟），也是失败替补的最小间隔
   min_gap_minutes: 20
-  # 槽位超过该宽限时间仍未执行则跳过
+  # ⏳ 槽位超过该宽限时间仍未执行则跳过
   slot_grace_minutes: 45
-  # 同一文件被选中后，优先避开最近 N 小时内用过的
+  # 🧊 同一文件被选中后，优先避开最近 N 小时内用过的
   file_cooldown_hours: 72
 
-  # 单个槽位的最大尝试次数
+  # 🔁 单个槽位的最大尝试次数
   max_attempts: 3
-  # 失败重试指数退避（秒）
+  # ⏱️ 失败重试指数退避（秒）
   backoff_base_s: 5
   backoff_max_s: 300
-  # 失败后用文件池中其它文件补一个槽位
+  # 🔄 失败后用文件池中其它文件补一个槽位
   substitute_on_failure: true
 
-  # 网络超时（秒）
+  # 🌐 网络超时（秒）
   connect_timeout_s: 15
   read_timeout_s: 60
   total_timeout_s: 5400
-  # 下载进度日志间隔（秒）
+  # 📊 下载进度日志间隔（秒）
   progress_log_seconds: 15
 
+  # 🧭 伪装浏览器 UA
   user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
-# 文件池：name 唯一即可，url 必须支持 GET / Range（不限于 ModelScope）
-# mode: full  = 整文件下载（受 max_file_gb 截断）
-#       range = 随机分片下载一个大文件，分片大小由 range_gb 决定
+# 🗂️ 文件池：name 唯一即可，url 必须支持 GET / Range（不限于 ModelScope）
+# 🧩 mode: full  = 整文件下载（受 max_file_gb 截断）
+# 🧩       range = 随机分片下载一个大文件，分片大小由 range_gb 决定
 files:
   - name: "Qwen2.5-7B shard1"
     url: "https://modelscope.cn/models/Qwen/Qwen2.5-7B-Instruct/resolve/master/model-00001-of-00004.safetensors"
@@ -75,18 +76,18 @@ files:
     mode: "full"
 
 web:
-  # 本机自用保持 127.0.0.1；容器 / 远程访问改成 0.0.0.0
+  # 🏠 本机自用保持 127.0.0.1；容器 / 远程访问改成 0.0.0.0
   host: "127.0.0.1"
   port: 61210
-  # 启动时自动打开浏览器（本机自测方便）
+  # 🖥️ 启动时自动打开浏览器（本机自测方便）
   auto_open_browser: true
-  # 是否允许 WebUI / -trigger 手动插入下载
+  # 🖱️ 是否允许 WebUI / -trigger 手动插入下载
   allow_manual_trigger: true
 
 storage:
-  # 状态与日志目录，刷新 / 重启不丢；容器里记得挂卷
+  # 💾 状态与日志目录，刷新 / 重启不丢；容器里记得挂卷
   state_path: "data/state.json"
-  # events.jsonl 的磁盘上限（MB），超出自动保留尾部
+  # 🧹 events.jsonl 的磁盘上限（MB），超出自动保留尾部
   max_disk_mb: 32
-  # state.json 中历史记录的保留天数
+  # 🗓️ state.json 中历史记录的保留天数
   max_age_days: 180

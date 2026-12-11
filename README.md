@@ -47,13 +47,13 @@ python scripts/build.py --out build
 
 只产出两个常用架构：
 
-- `build/fuck-isp-bulk-dl-v0.1.3-windows-amd64.exe`
-- `build/fuck-isp-bulk-dl-v0.1.3-linux-amd64`
+- `build/fuck-isp-bulk-dl-v0.1.4-windows-amd64.exe`
+- `build/fuck-isp-bulk-dl-v0.1.4-linux-amd64`
 
 GitHub Actions 在推送 `v*` tag 时会复用该脚本发布二进制，并构建镜像推到 GHCR：
 
 ```
-ghcr.io/vincentzyuapps/fuck-isp-bulk-dl:v0.1.3
+ghcr.io/vincentzyuapps/fuck-isp-bulk-dl:v0.1.4
 ghcr.io/vincentzyuapps/fuck-isp-bulk-dl:latest
 ```
 
@@ -106,7 +106,7 @@ docker run -d --name fibd --restart unless-stopped \
   -e TZ=Asia/Shanghai \
   -v /path/to/config:/app/config:ro \
   -v fibd-data:/app/data \
-  ghcr.io/vincentzyuapps/fuck-isp-bulk-dl:v0.1.3
+  ghcr.io/vincentzyuapps/fuck-isp-bulk-dl:v0.1.4
 ```
 
 - 容器内配置请把 `web.host` 改成 `0.0.0.0`、`auto_open_browser` 改成 `false`。
@@ -118,7 +118,7 @@ docker run -d --name fibd --restart unless-stopped \
 Linux amd64 二进制即可，工作目录下需要有 `config/config.yaml`：
 
 ```bash
-/path/to/fuck-isp-bulk-dl-v0.1.3-linux-amd64
+/path/to/fuck-isp-bulk-dl-v0.1.4-linux-amd64
 ```
 
 MCSM 实例的工作目录设为项目目录，启动命令指向该二进制；状态写入项目内 `data/`。
