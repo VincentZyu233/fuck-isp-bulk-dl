@@ -4,13 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"sort"
 	"strconv"
 	"sync"
 	"time"
 
-	"github.com/VincentZyuApps/fuck-isp-bulk-dl/internal/webui"
+	"github.com/VincentZyu233/fuck-isp-bulk-dl/internal/webui"
 )
 
 var levelConsole = map[string]func(tag, msg string){
@@ -310,10 +311,20 @@ func (ws *WebServer) handleTrigger(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	ts, err := ws.sched.Trigger()
+	force := r.URL.Query().Get("force") == "1" || r.URL.Query().Get("force") == "true"
+	var body struct {
+		Force bool `json:"force"`
+	}
+	if r.Body != nil {
+		_ = json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&body)
+		if body.Force {
+			force = true
+		}
+	}
+	ts, err := ws.sched.Trigger(force)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "slot_ts": ts})
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "slot_ts": ts, "forced": force})
 }

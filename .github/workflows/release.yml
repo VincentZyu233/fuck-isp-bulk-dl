@@ -43,5 +43,5 @@ jobs:
           build-args: |
             VERSION=${{ github.ref_name }}
           tags: |
-            ghcr.io/vincentzyuapps/fuck-isp-bulk-dl:${{ github.ref_name }}
-            ghcr.io/vincentzyuapps/fuck-isp-bulk-dl:latest
+            ghcr.io/vincentzyu233/fuck-isp-bulk-dl:${{ github.ref_name }}
+            ghcr.io/vincentzyu233/fuck-isp-bulk-dl:latest

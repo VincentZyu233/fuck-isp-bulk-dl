@@ -293,8 +293,9 @@ func (s *Scheduler) substitute() {
 	s.signal()
 }
 
-// Trigger 手动插入一个立即执行的槽位（WebUI 触发）。
-func (s *Scheduler) Trigger() (int64, error) {
+// Trigger 手动插入一个立即执行的槽位（WebUI / API 触发）。
+// force=true 时跳过活动时间窗与今日额度检查，用于临时下行测试。
+func (s *Scheduler) Trigger(force bool) (int64, error) {
 	if !s.cfg.Web.AllowManualTrigger {
 		return 0, fmt.Errorf("手动触发未启用（web.allow_manual_trigger: false）")
 	}
@@ -307,12 +308,14 @@ func (s *Scheduler) Trigger() (int64, error) {
 	s.mu.Unlock()
 
 	now := time.Now()
-	if !s.inWindow(now) {
-		return 0, fmt.Errorf("当前不在活动时间窗 %02d:00-%02d:00 内",
-			s.cfg.Download.ActiveHours[0], s.cfg.Download.ActiveHours[1])
-	}
-	if s.state.TodayBytes() >= s.dailyCapBytes() {
-		return 0, fmt.Errorf("已达到今日流量上限 %.1f GB", s.cfg.Download.MaxDailyGB)
+	if !force {
+		if !s.inWindow(now) {
+			return 0, fmt.Errorf("当前不在活动时间窗 %02d:00-%02d:00 内",
+				s.cfg.Download.ActiveHours[0], s.cfg.Download.ActiveHours[1])
+		}
+		if s.state.TodayBytes() >= s.dailyCapBytes() {
+			return 0, fmt.Errorf("已达到今日流量上限 %.1f GB", s.cfg.Download.MaxDailyGB)
+		}
 	}
 	sl := &Slot{TS: now.Unix(), Status: "pending", Manual: true}
 	s.state.AddSlot(sl)
@@ -321,7 +324,11 @@ func (s *Scheduler) Trigger() (int64, error) {
 	s.lastManual = now
 	s.mu.Unlock()
 	s.signal()
-	s.sink("launch", "手动", "已插入手动下载槽位")
+	if force {
+		s.sink("launch", "手动", "已插入强制测试槽位（忽略时间窗与额度）")
+	} else {
+		s.sink("launch", "手动", "已插入手动下载槽位")
+	}
 	return sl.TS, nil
 }
 

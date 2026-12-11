@@ -13,7 +13,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/VincentZyuApps/fuck-isp-bulk-dl/internal/fibd"
+	"github.com/VincentZyu233/fuck-isp-bulk-dl/internal/fibd"
 )
 
 func main() {
@@ -81,7 +81,7 @@ func main() {
 	}
 	if *trigger {
 		time.AfterFunc(800*time.Millisecond, func() {
-			ts, err := sched.Trigger()
+			ts, err := sched.Trigger(false)
 			if err != nil {
 				fibd.WarnLog("手动", "触发失败: "+err.Error())
 				return

@@ -47,14 +47,14 @@ python scripts/build.py --out build
 
 只产出两个常用架构：
 
-- `build/fuck-isp-bulk-dl-v0.1.4-windows-amd64.exe`
-- `build/fuck-isp-bulk-dl-v0.1.4-linux-amd64`
+- `build/fuck-isp-bulk-dl-v0.1.6-windows-amd64.exe`
+- `build/fuck-isp-bulk-dl-v0.1.6-linux-amd64`
 
 GitHub Actions 在推送 `v*` tag 时会复用该脚本发布二进制，并构建镜像推到 GHCR：
 
 ```
-ghcr.io/vincentzyuapps/fuck-isp-bulk-dl:v0.1.4
-ghcr.io/vincentzyuapps/fuck-isp-bulk-dl:latest
+ghcr.io/vincentzyu233/fuck-isp-bulk-dl:v0.1.6
+ghcr.io/vincentzyu233/fuck-isp-bulk-dl:latest
 ```
 
 ## 配置说明
@@ -106,7 +106,7 @@ docker run -d --name fibd --restart unless-stopped \
   -e TZ=Asia/Shanghai \
   -v /path/to/config:/app/config:ro \
   -v fibd-data:/app/data \
-  ghcr.io/vincentzyuapps/fuck-isp-bulk-dl:v0.1.4
+  ghcr.io/vincentzyu233/fuck-isp-bulk-dl:v0.1.6
 ```
 
 - 容器内配置请把 `web.host` 改成 `0.0.0.0`、`auto_open_browser` 改成 `false`。
@@ -118,7 +118,7 @@ docker run -d --name fibd --restart unless-stopped \
 Linux amd64 二进制即可，工作目录下需要有 `config/config.yaml`：
 
 ```bash
-/path/to/fuck-isp-bulk-dl-v0.1.4-linux-amd64
+/path/to/fuck-isp-bulk-dl-v0.1.6-linux-amd64
 ```
 
 MCSM 实例的工作目录设为项目目录，启动命令指向该二进制；状态写入项目内 `data/`。
@@ -132,7 +132,20 @@ MCSM 实例的工作目录设为项目目录，启动命令指向该二进制；
 | `GET /api/events?limit=300` | 持久化日志尾部 |
 | `GET /api/events/stream` | SSE 实时日志 |
 | `POST /api/trigger` | 手动插入一个立即执行的槽位（受 `allow_manual_trigger` 限制，1 分钟冷却） |
+| `POST /api/trigger?force=1` | 强制测试下载：忽略活动时间窗与今日额度（仍受单文件上限 / 限速 / 冷却约束） |
 | `GET /api/healthz` | 健康检查 |
+
+命令行触发示例（CI、Agent、临时想测下行均可）：
+
+```bash
+# 普通触发：只允许在活动窗口且未超今日额度
+curl -X POST http://127.0.0.1:61210/api/trigger
+
+# 强制测试：随时来一发真实下载，忽略时间窗与额度
+curl -X POST 'http://127.0.0.1:61210/api/trigger?force=1'
+# 等价 JSON 写法
+curl -X POST -H 'Content-Type: application/json' -d '{"force":true}' http://127.0.0.1:61210/api/trigger
+```
 
 ## 声明
 

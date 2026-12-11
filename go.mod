@@ -1,4 +1,4 @@
-module github.com/VincentZyuApps/fuck-isp-bulk-dl
+module github.com/VincentZyu233/fuck-isp-bulk-dl
 
 go 1.24
 
