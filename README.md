@@ -38,6 +38,7 @@
 - **零落盘**：所有响应体直接丢弃，只记录字节数；没有临时文件
 - **流量护栏**：每日 GB 上限、单文件 GB 上限、可选 Mbps 限速、并发上限
 - **WebUI（61210）**：实时日志（SSE）、手动触发、今日用量、文件池、槽位计划与最近记录
+- **流量趋势**：按小时持久化下行流量，WebUI 支持 24 小时 / 7 天 / 30 天柱状图，也可按任意时间范围查询
 - **持久化**：`data/state.json` + `data/events.jsonl`，刷新 / 重启容器不丢；事件日志按 `max_disk_mb` 与 `max_age_days` 自动裁剪
 
 ## 🖼️ WebUI 预览
@@ -107,13 +108,13 @@ python scripts/build.py --out build
 
 只产出两个常用架构：
 
-- `build/fuck-isp-bulk-dl-v0.1.8-windows-amd64.exe`
-- `build/fuck-isp-bulk-dl-v0.1.8-linux-amd64`
+- `build/fuck-isp-bulk-dl-v0.1.9-windows-amd64.exe`
+- `build/fuck-isp-bulk-dl-v0.1.9-linux-amd64`
 
 GitHub Actions 在推送 `v*` tag 时会复用该脚本发布二进制，并构建镜像推到 GHCR：
 
 ```
-ghcr.io/vincentzyu233/fuck-isp-bulk-dl:v0.1.8
+ghcr.io/vincentzyu233/fuck-isp-bulk-dl:v0.1.9
 ghcr.io/vincentzyu233/fuck-isp-bulk-dl:latest
 ```
 
@@ -154,7 +155,7 @@ files:
 
 ## 💾 持久化与日志上限
 
-- `data/state.json`：文件池统计、今日/历史用量、最近槽位。启动时读取，之后每 2 秒合并落盘（原子替换）。
+- `data/state.json`：文件池统计、今日/历史用量、小时流量分桶（保留 35 天）、最近槽位。启动时读取，之后每 2 秒合并落盘（原子替换）。
 - `data/events.jsonl`：终端与 WebUI 的同一份日志（NDJSON）。启动和每 6 小时按 `storage.max_disk_mb`（默认 32 MB）与 `storage.max_age_days`（默认 180 天）裁剪，保留尾部。
 - 刷新页面、重启进程、重建容器（挂载 `data/` 卷）都不会丢日志和历史。
 
@@ -166,7 +167,7 @@ docker run -d --name fibd --restart unless-stopped \
   -e TZ=Asia/Shanghai \
   -v /path/to/config:/app/config:ro \
   -v fibd-data:/app/data \
-  ghcr.io/vincentzyu233/fuck-isp-bulk-dl:v0.1.8
+  ghcr.io/vincentzyu233/fuck-isp-bulk-dl:v0.1.9
 ```
 
 - 容器内配置请把 `web.host` 改成 `0.0.0.0`、`auto_open_browser` 改成 `false`。
@@ -178,7 +179,7 @@ docker run -d --name fibd --restart unless-stopped \
 Linux amd64 二进制即可，工作目录下需要有 `config/config.yaml`：
 
 ```bash
-/path/to/fuck-isp-bulk-dl-v0.1.8-linux-amd64
+/path/to/fuck-isp-bulk-dl-v0.1.9-linux-amd64
 ```
 
 MCSM 实例的工作目录设为项目目录，启动命令指向该二进制；状态写入项目内 `data/`。
@@ -189,6 +190,7 @@ MCSM 实例的工作目录设为项目目录，启动命令指向该二进制；
 | --- | --- |
 | `GET /` | WebUI |
 | `GET /api/status` | 今日用量、文件池、槽位、配置摘要 |
+| `GET /api/traffic?range=24h\|7d\|30d` | 下行流量分桶（≤48h 按小时，否则按天）；也支持 `from`/`to`（Unix 秒）自定义范围 |
 | `GET /api/events?limit=300` | 持久化日志尾部 |
 | `GET /api/events/stream` | SSE 实时日志 |
 | `POST /api/trigger` | 手动插入一个立即执行的槽位（受 `allow_manual_trigger` 限制，1 分钟冷却） |

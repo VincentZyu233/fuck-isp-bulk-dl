@@ -94,6 +94,7 @@ func NewWebServer(cfg *Config, st *State, sched *Scheduler, hub *Hub, ver string
 	mux := http.NewServeMux()
 	mux.Handle("/", webui.Handler())
 	mux.HandleFunc("/api/status", ws.handleStatus)
+	mux.HandleFunc("/api/traffic", ws.handleTraffic)
 	mux.HandleFunc("/api/events", ws.handleEvents)
 	mux.HandleFunc("/api/events/stream", ws.handleStream)
 	mux.HandleFunc("/api/trigger", ws.handleTrigger)
@@ -213,6 +214,59 @@ func (ws *WebServer) handleStatus(w http.ResponseWriter, r *http.Request) {
 	c.StorageMaxMB = ws.cfg.Storage.MaxDiskMB
 	c.StorageMaxAgeDays = ws.cfg.Storage.MaxAgeDays
 	writeJSON(w, http.StatusOK, resp)
+}
+
+type trafficResponse struct {
+	From   int64          `json:"from"`
+	To     int64          `json:"to"`
+	Bucket string         `json:"bucket"`
+	Points []TrafficPoint `json:"points"`
+	Total  int64          `json:"total"`
+}
+
+func (ws *WebServer) handleTraffic(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	now := time.Now()
+	from := time.Unix(hourStart(now.Add(-23*time.Hour)), 0)
+	to := now
+	switch r.URL.Query().Get("range") {
+	case "7d":
+		from = time.Unix(localDayStart(now.AddDate(0, 0, -6)), 0)
+	case "30d":
+		from = time.Unix(localDayStart(now.AddDate(0, 0, -29)), 0)
+	}
+	q := r.URL.Query()
+	if v, err := strconv.ParseInt(q.Get("from"), 10, 64); err == nil {
+		from = time.Unix(v, 0)
+	}
+	if v, err := strconv.ParseInt(q.Get("to"), 10, 64); err == nil {
+		to = time.Unix(v, 0)
+	}
+	if to.After(now) {
+		to = now
+	}
+	if !from.Before(to) {
+		from = to.Add(-24 * time.Hour)
+	}
+	if to.Sub(from) > 90*24*time.Hour {
+		from = to.Add(-90 * 24 * time.Hour)
+	}
+	byDay := to.Sub(from) > 48*time.Hour
+	points := ws.state.Traffic(from.Unix(), to.Unix(), byDay)
+	var total int64
+	for _, p := range points {
+		total += p.Bytes
+	}
+	bucket := "hour"
+	if byDay {
+		bucket = "day"
+	}
+	writeJSON(w, http.StatusOK, trafficResponse{
+		From: from.Unix(), To: to.Unix(), Bucket: bucket, Points: points, Total: total,
+	})
 }
 
 func (ws *WebServer) fileViews() []fileView {

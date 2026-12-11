@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"sync"
 	"time"
 )
@@ -39,6 +40,16 @@ type DayUsage struct {
 	Failures int    `json:"failures"`
 }
 
+type HourUsage struct {
+	TS    int64 `json:"ts"`
+	Bytes int64 `json:"bytes"`
+}
+
+type TrafficPoint struct {
+	TS    int64 `json:"ts"`
+	Bytes int64 `json:"bytes"`
+}
+
 type Event struct {
 	TS    int64  `json:"ts"`
 	Level string `json:"level"`
@@ -50,6 +61,7 @@ type persistedState struct {
 	Files []*FileState `json:"files"`
 	Slots []*Slot      `json:"slots"`
 	Days  []*DayUsage  `json:"days"`
+	Hours []*HourUsage `json:"hours,omitempty"`
 }
 
 // State 管理 data/state.json 与 data/events.jsonl 的读写。
@@ -61,6 +73,7 @@ type State struct {
 	order    []string
 	slots    []*Slot
 	days     map[string]*DayUsage
+	hours    map[int64]int64
 	saveCh   chan struct{}
 	stopCh   chan struct{}
 	doneCh   chan struct{}
@@ -72,6 +85,7 @@ func LoadState(cfg *Config) (*State, error) {
 		eventDir: filepath.Dir(cfg.Storage.StatePath),
 		files:    make(map[string]*FileState),
 		days:     make(map[string]*DayUsage),
+		hours:    make(map[int64]int64),
 		saveCh:   make(chan struct{}, 1),
 		stopCh:   make(chan struct{}),
 		doneCh:   make(chan struct{}),
@@ -98,8 +112,16 @@ func LoadState(cfg *Config) (*State, error) {
 		for _, d := range ps.Days {
 			s.days[d.Date] = d
 		}
+		for _, h := range ps.Hours {
+			if h != nil {
+				s.hours[h.TS] += h.Bytes
+			}
+		}
 	} else if !os.IsNotExist(err) {
 		return nil, fmt.Errorf("读取状态文件失败 %s: %w", s.path, err)
+	}
+	if len(s.hours) == 0 {
+		s.backfillHoursLocked()
 	}
 	s.pruneLocked(cfg.Storage.MaxAgeDays)
 	return s, nil
@@ -156,7 +178,7 @@ func (s *State) saveLoop() {
 
 func (s *State) save() error {
 	s.mu.Lock()
-	ps := persistedState{Files: s.snapshotFilesLocked(), Slots: append([]*Slot(nil), s.slots...), Days: s.snapshotDaysLocked()}
+	ps := persistedState{Files: s.snapshotFilesLocked(), Slots: append([]*Slot(nil), s.slots...), Days: s.snapshotDaysLocked(), Hours: s.snapshotHoursLocked()}
 	s.mu.Unlock()
 
 	if err := os.MkdirAll(filepath.Dir(s.path), 0o755); err != nil {
@@ -191,6 +213,29 @@ func (s *State) snapshotDaysLocked() []*DayUsage {
 	return out
 }
 
+func (s *State) snapshotHoursLocked() []*HourUsage {
+	out := make([]*HourUsage, 0, len(s.hours))
+	for ts, b := range s.hours {
+		out = append(out, &HourUsage{TS: ts, Bytes: b})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].TS < out[j].TS })
+	return out
+}
+
+// backfillHoursLocked 在首次升级到带小时分桶的版本时，用历史槽位近似还原小时流量。
+func (s *State) backfillHoursLocked() {
+	for _, sl := range s.slots {
+		if sl == nil || sl.Bytes <= 0 {
+			continue
+		}
+		ts := sl.FinishedTS
+		if ts == 0 {
+			ts = sl.TS
+		}
+		s.hours[hourStart(time.Unix(ts, 0))] += sl.Bytes
+	}
+}
+
 func (s *State) pruneLocked(maxAgeDays int) {
 	if maxAgeDays <= 0 {
 		maxAgeDays = 180
@@ -209,6 +254,13 @@ func (s *State) pruneLocked(maxAgeDays int) {
 		}
 	}
 	s.slots = kept
+	// 小时分桶固定保留 35 天，覆盖 30 天趋势图。
+	hourCut := time.Now().AddDate(0, 0, -35).Unix()
+	for ts := range s.hours {
+		if ts < hourCut {
+			delete(s.hours, ts)
+		}
+	}
 }
 
 // Files 返回按配置顺序排列的文件状态副本。
@@ -380,6 +432,9 @@ func (s *State) RecordBytes(name string, n int64) {
 		f.BytesTotal += n
 	}
 	s.dayLocked().Bytes += n
+	if n > 0 {
+		s.hours[hourStart(time.Now())] += n
+	}
 	s.requestSave()
 }
 
@@ -425,6 +480,49 @@ func (s *State) TodayBytes() int64 {
 		return 0
 	}
 	return d.Bytes
+}
+
+// Traffic 返回 [from, to] 区间的流量分桶，byDay=true 时按本地自然日聚合。
+func (s *State) Traffic(from, to int64, byDay bool) []TrafficPoint {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	buckets := make(map[int64]int64)
+	for ts, b := range s.hours {
+		if ts < from || ts > to {
+			continue
+		}
+		k := ts
+		if byDay {
+			k = localDayStart(time.Unix(ts, 0))
+		}
+		buckets[k] += b
+	}
+	out := make([]TrafficPoint, 0, 32)
+	if byDay {
+		t := time.Unix(localDayStart(time.Unix(from, 0)), 0)
+		end := time.Unix(localDayStart(time.Unix(to, 0)), 0)
+		for !t.After(end) {
+			out = append(out, TrafficPoint{TS: t.Unix(), Bytes: buckets[t.Unix()]})
+			t = t.AddDate(0, 0, 1)
+		}
+		return out
+	}
+	t := time.Unix(hourStart(time.Unix(from, 0)), 0)
+	for t.Unix() <= to {
+		out = append(out, TrafficPoint{TS: t.Unix(), Bytes: buckets[t.Unix()]})
+		t = t.Add(time.Hour)
+	}
+	return out
+}
+
+func hourStart(t time.Time) int64 {
+	lt := t.Local()
+	return time.Date(lt.Year(), lt.Month(), lt.Day(), lt.Hour(), 0, 0, 0, lt.Location()).Unix()
+}
+
+func localDayStart(t time.Time) int64 {
+	lt := t.Local()
+	return time.Date(lt.Year(), lt.Month(), lt.Day(), 0, 0, 0, 0, lt.Location()).Unix()
 }
 
 func (s *State) TodayFailures() int64 {

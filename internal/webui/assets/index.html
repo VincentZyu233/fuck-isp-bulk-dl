@@ -71,6 +71,17 @@
     <div class="files" id="files"></div>
   </div>
   <div class="panel wide">
+    <h2>
+      <span>流量趋势 <span class="hint" id="trafficTotal">–</span></span>
+      <span class="range-tabs" id="trafficTabs">
+        <button class="range-btn active" data-range="24h">24 小时</button>
+        <button class="range-btn" data-range="7d">7 天</button>
+        <button class="range-btn" data-range="30d">30 天</button>
+      </span>
+    </h2>
+    <div class="chart-wrap"><canvas id="trafficChart"></canvas></div>
+  </div>
+  <div class="panel wide">
     <h2>最近记录</h2>
     <div class="tablewrap">
       <table class="tbl">
@@ -98,6 +109,7 @@
 </footer>
 
 <div class="toast" id="toast"></div>
+<script src="https://fastly.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" integrity="sha384-vsrfeLOOY6KuIYKDlmVH5UiBmgIdB1oEf7p01YgWHuqmOHfZr374+odEv96n9tNC" crossorigin="anonymous" defer></script>
 <script src="app.js" defer></script>
 </body>
 </html>

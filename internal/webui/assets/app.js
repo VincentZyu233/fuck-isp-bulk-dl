@@ -25,6 +25,85 @@
     return n + " B";
   }
 
+  let trafficChart = null;
+  let trafficRange = "24h";
+
+  function trafficLabel(ts, bucket) {
+    const d = new Date(ts * 1000);
+    const md = pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+    if (bucket === "day") return md;
+    return d.getHours() === 0 ? md : pad(d.getHours()) + ":00";
+  }
+
+  function initTraffic() {
+    const canvas = $("trafficChart");
+    if (!canvas || typeof Chart === "undefined") return;
+    trafficChart = new Chart(canvas, {
+      type: "bar",
+      data: {
+        labels: [],
+        datasets: [{
+          label: "下行流量",
+          data: [],
+          backgroundColor: "rgba(47, 129, 247, .55)",
+          hoverBackgroundColor: "#4a9bff",
+          borderRadius: 4,
+          maxBarThickness: 22,
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 300, easing: "easeOutQuart" },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => " " + fmtBytes(ctx.raw),
+            },
+          },
+        },
+        scales: {
+          x: {
+            ticks: { color: "#6b7280", maxRotation: 0, autoSkip: true, maxTicksLimit: 12 },
+            grid: { display: false },
+          },
+          y: {
+            beginAtZero: true,
+            ticks: { color: "#6b7280", callback: (v) => fmtBytes(v) },
+            grid: { color: "rgba(255, 255, 255, .05)" },
+          },
+        },
+      },
+    });
+    document.querySelectorAll("#trafficTabs .range-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (btn.dataset.range === trafficRange) return;
+        trafficRange = btn.dataset.range;
+        document.querySelectorAll("#trafficTabs .range-btn").forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
+        loadTraffic();
+      });
+    });
+    loadTraffic();
+    setInterval(loadTraffic, 60000);
+  }
+
+  async function loadTraffic() {
+    if (!trafficChart) return;
+    try {
+      const r = await fetch("/api/traffic?range=" + trafficRange, { cache: "no-store" });
+      if (!r.ok) return;
+      const d = await r.json();
+      trafficChart.data.labels = d.points.map((p) => trafficLabel(p.ts, d.bucket));
+      trafficChart.data.datasets[0].data = d.points.map((p) => p.bytes);
+      trafficChart.update();
+      $("trafficTotal").textContent =
+        "合计 " + fmtBytes(d.total) + (d.bucket === "day" ? " · 按天" : " · 按小时");
+    } catch (_) {}
+  }
+
   const pad = (x) => String(x).padStart(2, "0");
 
   function hms(ts) {
@@ -294,6 +373,7 @@
     setInterval(tickClock, 1000);
     poll();
     setInterval(poll, 4000);
+    initTraffic();
     loadEvents().then(openStream);
   });
 })();
