@@ -47,13 +47,13 @@ python scripts/build.py --out build
 
 只产出两个常用架构：
 
-- `build/fuck-isp-bulk-dl-v0.1.2-windows-amd64.exe`
-- `build/fuck-isp-bulk-dl-v0.1.2-linux-amd64`
+- `build/fuck-isp-bulk-dl-v0.1.3-windows-amd64.exe`
+- `build/fuck-isp-bulk-dl-v0.1.3-linux-amd64`
 
 GitHub Actions 在推送 `v*` tag 时会复用该脚本发布二进制，并构建镜像推到 GHCR：
 
 ```
-ghcr.io/vincentzyuapps/fuck-isp-bulk-dl:v0.1.2
+ghcr.io/vincentzyuapps/fuck-isp-bulk-dl:v0.1.3
 ghcr.io/vincentzyuapps/fuck-isp-bulk-dl:latest
 ```
 
@@ -66,7 +66,7 @@ ghcr.io/vincentzyuapps/fuck-isp-bulk-dl:latest
 | `download.daily_files` | 10 | 每天随机下载多少个文件 |
 | `download.max_concurrent` | 1 | 并发下载数 |
 | `download.max_daily_gb` | 30 | 每日流量软上限，达到后不再启动新槽位 |
-| `download.max_file_gb` | 6 | 单次下载最大字节数（整文件模式会被截断） |
+| `download.max_file_gb` | 100 | 单次下载最大字节数（整文件模式会被截断） |
 | `download.speed_limit_mbps` | 0 | 限速，0 = 不限速 |
 | `download.active_hours` | `[9, 23]` | 本地时区活动窗口，`end` 可写 24 |
 | `download.min_gap_minutes` | 20 | 槽位最小间隔，也是失败替补间隔 |
@@ -106,7 +106,7 @@ docker run -d --name fibd --restart unless-stopped \
   -e TZ=Asia/Shanghai \
   -v /path/to/config:/app/config:ro \
   -v fibd-data:/app/data \
-  ghcr.io/vincentzyuapps/fuck-isp-bulk-dl:v0.1.2
+  ghcr.io/vincentzyuapps/fuck-isp-bulk-dl:v0.1.3
 ```
 
 - 容器内配置请把 `web.host` 改成 `0.0.0.0`、`auto_open_browser` 改成 `false`。
@@ -118,7 +118,7 @@ docker run -d --name fibd --restart unless-stopped \
 Linux amd64 二进制即可，工作目录下需要有 `config/config.yaml`：
 
 ```bash
-/path/to/fuck-isp-bulk-dl-v0.1.2-linux-amd64
+/path/to/fuck-isp-bulk-dl-v0.1.3-linux-amd64
 ```
 
 MCSM 实例的工作目录设为项目目录，启动命令指向该二进制；状态写入项目内 `data/`。

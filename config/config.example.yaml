@@ -8,8 +8,8 @@ download:
   max_concurrent: 1
   # 每日流量软上限（GB），达到后当天不再启动新槽位
   max_daily_gb: 30
-  # 单次下载的最大字节数（GB），防止单个超大文件吃满全天额度
-  max_file_gb: 6
+  # 单次下载的最大字节数（GB），默认 100 基本不截断
+  max_file_gb: 100
   # 限速（Mbps），0 表示不限速
   speed_limit_mbps: 0
 

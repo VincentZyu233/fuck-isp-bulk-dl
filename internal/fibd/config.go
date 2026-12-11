@@ -96,7 +96,7 @@ func (c *Config) applyDefaults() {
 		d.MaxDailyGB = 30
 	}
 	if d.MaxFileGB <= 0 {
-		d.MaxFileGB = 6
+		d.MaxFileGB = 100
 	}
 	if len(d.ActiveHours) != 2 {
 		d.ActiveHours = []int{9, 23}

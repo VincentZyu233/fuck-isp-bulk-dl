@@ -14,7 +14,7 @@ func baseConfig() *Config {
 func TestApplyDefaults(t *testing.T) {
 	cfg := baseConfig()
 	cfg.applyDefaults()
-	if cfg.Download.DailyFiles != 10 || cfg.Download.MaxConcurrent != 1 {
+	if cfg.Download.DailyFiles != 10 || cfg.Download.MaxConcurrent != 1 || cfg.Download.MaxFileGB != 100 {
 		t.Fatalf("默认值异常: %+v", cfg.Download)
 	}
 	if cfg.Web.Port != 61210 {
