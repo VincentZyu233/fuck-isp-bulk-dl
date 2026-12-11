@@ -58,6 +58,16 @@
 
 > 实测内存占用：Win11 开发机闲置约 11MB、下载中约 22MB；生产 Linux 机器闲置约 3–5MB、下载中约 10–15MB。
 
+<details>
+<summary>💡 为什么看起来 Linux 占用更少？</summary>
+
+- **统计口径不同**：Linux 的 cgroup / `docker stats` 会扣掉 inactive file cache，`ps` 的 RSS 只算真正驻留的页；Windows 的 `WorkingSet64` 把共享页和映射的 PE 镜像页也算进进程工作集。严格对比应该用 Linux 的 `PSS`（`/proc/pid/smaps_rollup`）对 Windows 的 `PrivateMemorySize64`，差距会明显缩小。
+- **动态依赖不同**：Linux 上 CGO 关闭后是纯静态二进制，除了 vDSO 几乎不加载共享库；Windows 进程始终要映射 `ntdll.dll`、`kernel32.dll` 等系统 DLL，这些驻留页会计入 WorkingSet。它们实际是共享的，物理内存只有一份。
+- **Go 归还内存的策略不同**：Linux 的 scavenger 用 `MADV_FREE` / `MADV_DONTNEED` 更积极地把空闲堆页还给内核；Windows 走 `VirtualFree` / decommit，加上工作集裁剪策略不同，闲置数字回落没那么「干净」。
+- **结论**：真实额外内存差距可能只有几 MB，属于 DLL / 镜像页与统计口径；下载中差距反而缩小，因为此时 Go 堆和缓冲区才是大头，平台差异被摊薄。整体仍是同一数量级。
+
+</details>
+
 ## 🚀 快速开始（本机）
 
 ```bash
