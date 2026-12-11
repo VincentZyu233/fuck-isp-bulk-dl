@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fuck-isp-bulk-dl</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d63ed'/%3E%3Cpath d='M32 14v26m0 0l-9-9m9 9l9-9' stroke='%23fff' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fastly.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@fontsource/cascadia-code@5.3.1/latin-400.css">
+<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@fontsource/cascadia-code@5.3.1/latin-600.css">
+<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@fontsource/cascadia-code@5.3.1/latin-700.css">
+<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo">↓</div>
+    <div>
+      <h1>fuck-isp-bulk-dl <span class="badge" id="ver">v–</span></h1>
+      <p class="sub">随机时刻 · 随机文件 · 下载即丢弃 · 不落盘</p>
+    </div>
+  </div>
+  <div class="top-right">
+    <div class="clock" id="clock">--:--:--</div>
+    <button class="btn" id="triggerBtn">⚡ 立即触发一次</button>
+  </div>
+</header>
+
+<section class="cards">
+  <div class="card">
+    <div class="k">今日流量</div>
+    <div class="v" id="kBytes">–</div>
+    <div class="bar"><i id="kBytesBar"></i></div>
+    <div class="s" id="kBytesSub">上限 –</div>
+  </div>
+  <div class="card">
+    <div class="k">今日文件</div>
+    <div class="v" id="kFiles">–</div>
+    <div class="bar"><i id="kFilesBar"></i></div>
+    <div class="s" id="kFilesSub">目标 –</div>
+  </div>
+  <div class="card">
+    <div class="k">尝试 / 失败</div>
+    <div class="v" id="kTries">–</div>
+    <div class="s" id="kFailSub">失败 –</div>
+  </div>
+  <div class="card">
+    <div class="k">运行中</div>
+    <div class="v" id="kActive">–</div>
+    <div class="s" id="kActiveSub">并发上限 –</div>
+  </div>
+  <div class="card">
+    <div class="k">下次槽位</div>
+    <div class="v" id="kNext">–</div>
+    <div class="s" id="kNextSub">–</div>
+  </div>
+</section>
+
+<section class="grid">
+  <div class="panel">
+    <h2>即将执行</h2>
+    <ul class="slots" id="upcoming"><li class="empty">暂无计划</li></ul>
+  </div>
+  <div class="panel">
+    <h2>文件池 <span class="hint" id="fileCount"></span></h2>
+    <div class="files" id="files"></div>
+  </div>
+  <div class="panel wide">
+    <h2>最近记录</h2>
+    <div class="tablewrap">
+      <table class="tbl">
+        <thead><tr><th>时间</th><th>文件</th><th>状态</th><th>大小</th><th>尝试</th><th>说明</th></tr></thead>
+        <tbody id="recent"><tr><td colspan="6" class="empty">暂无记录</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="panel wide logs">
+    <h2>运行日志 <span class="hint">持久化 · 刷新 / 重启不丢 · 上限 <span id="logCap">–</span></span></h2>
+    <div class="log" id="log"></div>
+  </div>
+</section>
+
+<footer class="foot">
+  <div class="chips">
+    <span class="chip">窗口 <b id="cWindow">–</b></span>
+    <span class="chip">最小间隔 <b id="cGap">–</b></span>
+    <span class="chip">文件冷却 <b id="cCooldown">–</b></span>
+    <span class="chip">单文件上限 <b id="cFileGB">–</b></span>
+    <span class="chip">限速 <b id="cSpeed">–</b></span>
+    <span class="chip">状态文件 <b id="cState">–</b></span>
+  </div>
+  <p class="disclaimer">仅用于自测下行流量、对抗运营商 PCDN 上/下行比例误判；所有数据直接丢弃，不写入磁盘。请遵守当地法律法规与网络服务条款。</p>
+</footer>
+
+<div class="toast" id="toast"></div>
+<script src="app.js" defer></script>
+</body>
+</html>

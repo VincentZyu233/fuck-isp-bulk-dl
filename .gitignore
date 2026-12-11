@@ -1,0 +1,14 @@
+# build artifacts
+/build/
+/dist/
+*.exe
+*.test
+
+# local runtime data
+/data/
+/config/config.yaml
+
+# editor / OS
+.DS_Store
+.idea/
+.vscode/
