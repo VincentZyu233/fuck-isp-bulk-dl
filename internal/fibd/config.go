@@ -1,4 +1,4 @@
-package main
+package fibd
 
 import (
 	"fmt"
@@ -64,7 +64,7 @@ type Config struct {
 	Storage  StorageConfig  `yaml:"storage"`
 }
 
-func loadConfig() (*Config, error) {
+func LoadConfig() (*Config, error) {
 	path := os.Getenv("FIBD_CONFIG")
 	if strings.TrimSpace(path) == "" {
 		path = filepath.Join("config", "config.yaml")

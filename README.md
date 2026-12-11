@@ -18,15 +18,25 @@
 
 ```bash
 cp config/config.example.yaml config/config.yaml
-go run . -trigger        # -trigger: 启动后立刻来一次，方便看效果
+go run ./cmd/fuck-isp-bulk-dl -trigger   # -trigger: 启动后立刻来一次，方便看效果
 ```
 
 浏览器会自动打开 <http://127.0.0.1:61210>。常用参数：
 
 ```bash
-go run . -config config/config.yaml      # 指定配置
-go run . -no-browser                     # 不自动开浏览器
-go run . -version                        # 打印版本
+go run ./cmd/fuck-isp-bulk-dl -config config/config.yaml   # 指定配置
+go run ./cmd/fuck-isp-bulk-dl -no-browser                  # 不自动开浏览器
+go run ./cmd/fuck-isp-bulk-dl -version                     # 打印版本
+```
+
+## 目录结构
+
+```
+cmd/fuck-isp-bulk-dl/   入口与版本号（main.go, version.go）
+internal/fibd/          配置、调度、下载器、状态持久化、HTTP 服务
+internal/webui/assets/  内嵌 WebUI（index.html, style.css, app.js）
+config/                 配置示例
+scripts/build.py        跨平台构建脚本
 ```
 
 ## 构建
@@ -37,13 +47,13 @@ python scripts/build.py --out build
 
 只产出两个常用架构：
 
-- `build/fuck-isp-bulk-dl-v0.1.0-windows-amd64.exe`
-- `build/fuck-isp-bulk-dl-v0.1.0-linux-amd64`
+- `build/fuck-isp-bulk-dl-v0.1.1-windows-amd64.exe`
+- `build/fuck-isp-bulk-dl-v0.1.1-linux-amd64`
 
 GitHub Actions 在推送 `v*` tag 时会复用该脚本发布二进制，并构建镜像推到 GHCR：
 
 ```
-ghcr.io/vincentzyuapps/fuck-isp-bulk-dl:v0.1.0
+ghcr.io/vincentzyuapps/fuck-isp-bulk-dl:v0.1.1
 ghcr.io/vincentzyuapps/fuck-isp-bulk-dl:latest
 ```
 
@@ -96,7 +106,7 @@ docker run -d --name fibd --restart unless-stopped \
   -e TZ=Asia/Shanghai \
   -v /path/to/config:/app/config:ro \
   -v fibd-data:/app/data \
-  ghcr.io/vincentzyuapps/fuck-isp-bulk-dl:v0.1.0
+  ghcr.io/vincentzyuapps/fuck-isp-bulk-dl:v0.1.1
 ```
 
 - 容器内配置请把 `web.host` 改成 `0.0.0.0`、`auto_open_browser` 改成 `false`。
@@ -108,7 +118,7 @@ docker run -d --name fibd --restart unless-stopped \
 Linux amd64 二进制即可，工作目录下需要有 `config/config.yaml`：
 
 ```bash
-/path/to/fuck-isp-bulk-dl-v0.1.0-linux-amd64
+/path/to/fuck-isp-bulk-dl-v0.1.1-linux-amd64
 ```
 
 MCSM 实例的工作目录设为项目目录，启动命令指向该二进制；状态写入项目内 `data/`。

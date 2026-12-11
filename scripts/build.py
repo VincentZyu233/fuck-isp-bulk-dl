@@ -26,7 +26,7 @@ TARGETS = [
 
 
 def read_version() -> str:
-    src = (ROOT / "version.go").read_text(encoding="utf-8")
+    src = (ROOT / "cmd" / "fuck-isp-bulk-dl" / "version.go").read_text(encoding="utf-8")
     m = re.search(r'var\s+version\s*=\s*"([^"]+)"', src)
     if not m:
         raise SystemExit("无法从 version.go 解析版本号")
@@ -68,7 +68,7 @@ def main() -> int:
             f"-s -w -X main.version={version}",
             "-o",
             str(out),
-            ".",
+            "./cmd/fuck-isp-bulk-dl",
         ]
         print(f"[build] {goos}/{goarch} -> {out.name}")
         subprocess.run(cmd, cwd=ROOT, env=env, check=True)

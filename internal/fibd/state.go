@@ -1,4 +1,4 @@
-package main
+package fibd
 
 import (
 	"bufio"
@@ -66,7 +66,7 @@ type State struct {
 	doneCh   chan struct{}
 }
 
-func loadState(cfg *Config) (*State, error) {
+func LoadState(cfg *Config) (*State, error) {
 	s := &State{
 		path:     cfg.Storage.StatePath,
 		eventDir: filepath.Dir(cfg.Storage.StatePath),
@@ -105,11 +105,11 @@ func loadState(cfg *Config) (*State, error) {
 	return s, nil
 }
 
-func (s *State) start() {
+func (s *State) Start() {
 	go s.saveLoop()
 }
 
-func (s *State) stop() {
+func (s *State) Stop() {
 	select {
 	case <-s.stopCh:
 		return

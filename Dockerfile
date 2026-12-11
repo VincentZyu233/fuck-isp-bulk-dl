@@ -7,7 +7,7 @@ COPY . .
 ARG VERSION=dev
 RUN CGO_ENABLED=0 go build -trimpath \
     -ldflags "-s -w -X main.version=${VERSION}" \
-    -o /out/fuck-isp-bulk-dl .
+    -o /out/fuck-isp-bulk-dl ./cmd/fuck-isp-bulk-dl
 
 FROM alpine:3.20
 RUN apk add --no-cache ca-certificates tzdata \

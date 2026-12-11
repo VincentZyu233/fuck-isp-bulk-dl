@@ -1,20 +1,17 @@
-package main
+package fibd
 
 import (
 	"context"
-	"embed"
 	"encoding/json"
 	"fmt"
-	"io/fs"
 	"net/http"
 	"sort"
 	"strconv"
 	"sync"
 	"time"
-)
 
-//go:embed web
-var embeddedWeb embed.FS
+	"github.com/VincentZyuApps/fuck-isp-bulk-dl/internal/webui"
+)
 
 var levelConsole = map[string]func(tag, msg string){
 	"launch":   launch,
@@ -42,7 +39,7 @@ type Hub struct {
 	clients map[chan Event]struct{}
 }
 
-func newHub() *Hub {
+func NewHub() *Hub {
 	return &Hub{clients: make(map[chan Event]struct{})}
 }
 
@@ -86,19 +83,15 @@ type WebServer struct {
 	state   *State
 	sched   *Scheduler
 	hub     *Hub
+	ver     string
 	started time.Time
 	srv     *http.Server
 }
 
-func newWebServer(cfg *Config, st *State, sched *Scheduler, hub *Hub) *WebServer {
-	ws := &WebServer{cfg: cfg, state: st, sched: sched, hub: hub, started: time.Now()}
+func NewWebServer(cfg *Config, st *State, sched *Scheduler, hub *Hub, ver string) *WebServer {
+	ws := &WebServer{cfg: cfg, state: st, sched: sched, hub: hub, ver: ver, started: time.Now()}
 	mux := http.NewServeMux()
-	sub, err := fs.Sub(embeddedWeb, "web")
-	if err != nil {
-		panic(err)
-	}
-	files := http.FileServer(http.FS(sub))
-	mux.Handle("/", files)
+	mux.Handle("/", webui.Handler())
 	mux.HandleFunc("/api/status", ws.handleStatus)
 	mux.HandleFunc("/api/events", ws.handleEvents)
 	mux.HandleFunc("/api/events/stream", ws.handleStream)
@@ -194,7 +187,7 @@ func (ws *WebServer) handleStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	now := time.Now()
 	var resp statusResponse
-	resp.Version = version
+	resp.Version = ws.ver
 	resp.Now = now.Unix()
 	resp.UptimeS = int64(now.Sub(ws.started).Seconds())
 	resp.Active = ws.sched.ActiveCount()

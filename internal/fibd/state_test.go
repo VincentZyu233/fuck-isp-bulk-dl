@@ -1,4 +1,4 @@
-package main
+package fibd
 
 import (
 	"os"
@@ -25,7 +25,7 @@ func testConfig(t *testing.T) *Config {
 
 func TestStateRoundtrip(t *testing.T) {
 	cfg := testConfig(t)
-	st, err := loadState(cfg)
+	st, err := LoadState(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +39,7 @@ func TestStateRoundtrip(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	st2, err := loadState(cfg)
+	st2, err := LoadState(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +62,7 @@ func TestStateRoundtrip(t *testing.T) {
 
 func TestSlotsLifecycle(t *testing.T) {
 	cfg := testConfig(t)
-	st, err := loadState(cfg)
+	st, err := LoadState(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +88,7 @@ func TestSlotsLifecycle(t *testing.T) {
 
 func TestEventsAppendAndTrim(t *testing.T) {
 	cfg := testConfig(t)
-	st, err := loadState(cfg)
+	st, err := LoadState(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}

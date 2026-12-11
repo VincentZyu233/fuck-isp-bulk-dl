@@ -12,6 +12,8 @@ import (
 	"runtime"
 	"syscall"
 	"time"
+
+	"github.com/VincentZyuApps/fuck-isp-bulk-dl/internal/fibd"
 )
 
 func main() {
@@ -31,35 +33,35 @@ func main() {
 		os.Setenv("FIBD_CONFIG", *cfgFlag)
 	}
 
-	cfg, err := loadConfig()
+	cfg, err := fibd.LoadConfig()
 	if err != nil {
-		errorLog("配置", err.Error())
+		fibd.ErrorLog("配置", err.Error())
 		os.Exit(1)
 	}
 
-	launch("启动", fmt.Sprintf("fuck-isp-bulk-dl v%s（%s/%s）", version, runtime.GOOS, runtime.GOARCH))
-	info("配置", fmt.Sprintf("文件池 %d 个 · 每日 %d 个 · 窗口 %02d:00-%02d:00 · 最小间隔 %d 分钟",
+	fibd.Launch("启动", fmt.Sprintf("fuck-isp-bulk-dl v%s（%s/%s）", version, runtime.GOOS, runtime.GOARCH))
+	fibd.Info("配置", fmt.Sprintf("文件池 %d 个 · 每日 %d 个 · 窗口 %02d:00-%02d:00 · 最小间隔 %d 分钟",
 		len(cfg.Files), cfg.Download.DailyFiles,
 		cfg.Download.ActiveHours[0], cfg.Download.ActiveHours[1], cfg.Download.MinGapMinutes))
-	info("配置", fmt.Sprintf("流量上限 每日 %.0f GB · 单文件 %.0f GB · 并发 %d · 限速 %s",
+	fibd.Info("配置", fmt.Sprintf("流量上限 每日 %.0f GB · 单文件 %.0f GB · 并发 %d · 限速 %s",
 		cfg.Download.MaxDailyGB, cfg.Download.MaxFileGB, cfg.Download.MaxConcurrent, speedText(cfg.Download.SpeedLimitMbps)))
-	info("存储", fmt.Sprintf("状态 %s · 日志上限 %d MB · 保留 %d 天",
+	fibd.Info("存储", fmt.Sprintf("状态 %s · 日志上限 %d MB · 保留 %d 天",
 		cfg.Storage.StatePath, cfg.Storage.MaxDiskMB, cfg.Storage.MaxAgeDays))
-	info("声明", "所有下载字节直接丢弃，不写入磁盘；仅用于自测下行流量")
+	fibd.Info("声明", "所有下载字节直接丢弃，不写入磁盘；仅用于自测下行流量")
 
-	state, err := loadState(cfg)
+	state, err := fibd.LoadState(cfg)
 	if err != nil {
-		errorLog("状态", err.Error())
+		fibd.ErrorLog("状态", err.Error())
 		os.Exit(1)
 	}
 	state.TrimEvents(int64(cfg.Storage.MaxDiskMB)<<20, cfg.Storage.MaxAgeDays)
-	state.start()
+	state.Start()
 
-	hub := newHub()
-	sink := NewSink(hub, state)
-	dl := newDownloader(cfg, state, sink)
-	sched := newScheduler(cfg, state, dl, sink)
-	ws := newWebServer(cfg, state, sched, hub)
+	hub := fibd.NewHub()
+	sink := fibd.NewSink(hub, state)
+	dl := fibd.NewDownloader(cfg, state, sink)
+	sched := fibd.NewScheduler(cfg, state, dl, sink)
+	ws := fibd.NewWebServer(cfg, state, sched, hub, version)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -73,7 +75,7 @@ func main() {
 		}
 	}()
 
-	statsLog("界面", "WebUI 已启动: "+ws.URL())
+	fibd.StatsLog("界面", "WebUI 已启动: "+ws.URL())
 	if cfg.Web.AutoOpenBrowser && !*noBrowser {
 		time.AfterFunc(500*time.Millisecond, func() { openBrowser(ws.URL()) })
 	}
@@ -81,10 +83,10 @@ func main() {
 		time.AfterFunc(800*time.Millisecond, func() {
 			ts, err := sched.Trigger()
 			if err != nil {
-				warnLog("手动", "触发失败: "+err.Error())
+				fibd.WarnLog("手动", "触发失败: "+err.Error())
 				return
 			}
-			okLog("手动", fmt.Sprintf("已插入手动槽位 %s", time.Unix(ts, 0).Format("15:04:05")))
+			fibd.OKLog("手动", fmt.Sprintf("已插入手动槽位 %s", time.Unix(ts, 0).Format("15:04:05")))
 		})
 	}
 
@@ -105,20 +107,20 @@ func main() {
 	select {
 	case <-ctx.Done():
 	case err := <-serveErr:
-		errorLog("界面", "HTTP 服务异常: "+err.Error())
+		fibd.ErrorLog("界面", "HTTP 服务异常: "+err.Error())
 		exitCode = 1
 		stop()
 	}
 
-	byeLog("退出", "正在关闭，保存状态…")
+	fibd.ByeLog("退出", "正在关闭，保存状态…")
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	_ = ws.Shutdown(shutdownCtx)
 	cancel()
 	<-sched.Done()
 	sched.Wait()
 	state.TrimEvents(int64(cfg.Storage.MaxDiskMB)<<20, cfg.Storage.MaxAgeDays)
-	state.stop()
-	byeLog("退出", "再见 👋")
+	state.Stop()
+	fibd.ByeLog("退出", "再见 👋")
 	if exitCode != 0 {
 		os.Exit(exitCode)
 	}
@@ -142,7 +144,7 @@ func openBrowser(url string) {
 		cmd = exec.Command("xdg-open", url)
 	}
 	if err := cmd.Start(); err != nil {
-		warnLog("界面", "自动打开浏览器失败: "+err.Error())
+		fibd.WarnLog("界面", "自动打开浏览器失败: "+err.Error())
 		return
 	}
 	go cmd.Wait()

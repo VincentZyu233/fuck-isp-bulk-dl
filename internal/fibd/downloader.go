@@ -1,4 +1,4 @@
-package main
+package fibd
 
 import (
 	"context"
@@ -98,7 +98,7 @@ type Downloader struct {
 	rngMu    sync.Mutex
 }
 
-func newDownloader(cfg *Config, st *State, sink Sink) *Downloader {
+func NewDownloader(cfg *Config, st *State, sink Sink) *Downloader {
 	d := &cfg.Download
 	transport := &http.Transport{
 		Proxy: http.ProxyFromEnvironment,

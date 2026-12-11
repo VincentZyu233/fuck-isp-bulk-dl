@@ -1,4 +1,4 @@
-package main
+package fibd
 
 import (
 	"context"
@@ -27,7 +27,7 @@ type Scheduler struct {
 	lastManual time.Time
 }
 
-func newScheduler(cfg *Config, st *State, dl *Downloader, sink Sink) *Scheduler {
+func NewScheduler(cfg *Config, st *State, dl *Downloader, sink Sink) *Scheduler {
 	conc := cfg.Download.MaxConcurrent
 	if conc < 1 {
 		conc = 1

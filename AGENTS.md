@@ -12,7 +12,7 @@
 
 - **绝不把响应体写入磁盘**：只读进缓冲区并丢弃，仅统计字节数。
 - 状态只能通过 `State` 的方法修改（`RecordAttempt/RecordBytes/RecordSuccess/RecordFailure/AddSlot/UpdateSlot/...`），不要在别处直接改字段。
-- 落盘由 `State.saveLoop` 合并（2 秒），退出时 `state.stop()` 会强制保存。新增字段记得加入 `persistedState`。
+- 落盘由 `State.saveLoop` 合并（2 秒），退出时 `state.Stop()` 会强制保存。新增字段记得加入 `persistedState`。
 - 事件日志裁剪：`State.TrimEvents(maxBytes, maxAgeDays)`，启动与每 6 小时执行；限额来自 `storage.max_disk_mb` / `storage.max_age_days`。
 
 ## 调度模型
@@ -31,6 +31,12 @@ python scripts/build.py --out build   # windows/amd64 + linux/amd64
 ```
 
 Go 1.24，仅依赖 `gopkg.in/yaml.v3`。发布由 `.github/workflows/release.yml` 在 `v*` tag 触发：GitHub Release 二进制 + GHCR 镜像。
+
+## 目录布局
+
+- `cmd/fuck-isp-bulk-dl/`：入口 `main.go` 与 `version.go`（版本号须留在 main 包，`-X main.version` 才能生效）。
+- `internal/fibd/`：配置、调度、下载、状态、HTTP API。
+- `internal/webui/assets/`：通过 `//go:embed` 内嵌的前端文件；改动后需重新编译才生效。
 
 ## 版本
 
