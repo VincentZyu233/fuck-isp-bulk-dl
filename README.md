@@ -4,6 +4,32 @@
 
 > 本项目只做 GET / Range 下载，不上传、不跑 BT。请遵守当地法律法规与运营商服务条款，风险自负。
 
+## 💡 初衷
+
+傻逼运营商把上行限速了，据说是按**上行/下行比例**简单粗暴判断是否 PCDN 节点。那就他妈把下行刷上去，把比例拉回来。
+
+本项目用「每天随机时刻、随机文件、下载即丢弃」的方式制造真实下行流量：字节只进内存、不落盘，额度与时间窗可配，适合在没有上行任务时把下行/上行比例拉回正常。
+
+## 🧰 技术栈
+
+[![Go](https://img.shields.io/badge/Go-1.24-00ADD8?logo=go&logoColor=white)](https://go.dev/)
+[![net/http](https://img.shields.io/badge/net%2Fhttp-stdlib-00ADD8?logo=go&logoColor=white)](https://pkg.go.dev/net/http)
+[![SSE](https://img.shields.io/badge/SSE-%E5%AE%9E%E6%97%B6%E6%97%A5%E5%BF%97-4B32C3?logo=serverless&logoColor=white)](#http-%E6%8E%A5%E5%8F%A3)
+[![YAML](https://img.shields.io/badge/YAML-yaml.v3-CB171E?logo=yaml&logoColor=white)](https://pkg.go.dev/gopkg.in/yaml.v3)
+[![Vanilla JS](https://img.shields.io/badge/WebUI-vanilla%20JS%20%2B%20CSS-F7DF1E?logo=javascript&logoColor=black)](internal/webui/assets)
+[![Docker](https://img.shields.io/badge/Docker-GHCR-2496ED?logo=docker&logoColor=white)](https://ghcr.io/vincentzyu233/fuck-isp-bulk-dl)
+[![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-CI-2088FF?logo=githubactions&logoColor=white)](.github/workflows/release.yml)
+
+| 类别 | 技术 | 用途 |
+|------|------|------|
+| 语言 / 运行时 | Go 1.24（CGO 关闭） | 单二进制，windows/amd64 + linux/amd64 |
+| HTTP / 实时推送 | 标准库 `net/http` + SSE | 状态 API、日志流、手动 / 强制触发 |
+| 前端 | 原生 HTML / CSS / JS（`//go:embed` 内嵌） + jsDelivr 字体 | 蓝色主题面板、日志与槽位展示 |
+| 配置 | [gopkg.in/yaml.v3](https://pkg.go.dev/gopkg.in/yaml.v3) | `config/config.yaml` 解析与校验 |
+| 持久化 | JSON（原子替换）+ NDJSON | 状态、槽位、事件日志，按大小 / 天数裁剪 |
+| 容器 | Docker（GHCR） | 非 root 运行，挂载 `config/` 与 `data/` |
+| CI / 发布 | GitHub Actions + buildx | tag 触发：双平台二进制 + GHCR 镜像 |
+
 ## 特性
 
 - **每日随机计划**：分层抽样生成当天槽位，保证最小间隔；错过宽限时间自动跳过
